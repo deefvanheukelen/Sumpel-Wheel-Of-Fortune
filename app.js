@@ -58,8 +58,7 @@ function drawWheel(){
     ctx.strokeStyle='#ffffff75';ctx.lineWidth=n>16?1.5:2.5;ctx.stroke();
     ctx.save();ctx.rotate(mid);const rr=(OUT+INNER)/2+7;
     ctx.translate(rr,0);
-    // Flip the label on the left half to make the stationary result easy to read.
-    if(Math.cos(mid+rotation)<0)ctx.rotate(Math.PI);
+    // Labels are fixed to their segments and rotate with the wheel.
     const font=Math.min(34,Math.max(14,230/n+11));
     const maxW=OUT-INNER-52,maxH=Math.max(15,2*rr*Math.sin(slice/2)-14),maxLines=Math.max(1,Math.min(3,Math.floor(maxH/(font*1.12))));
     ctx.font='700 '+font+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=contrast(item.color);

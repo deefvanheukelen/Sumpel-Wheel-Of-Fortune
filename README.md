@@ -1,6 +1,6 @@
 # Sumpel Wheel of Fortune
 
-Versie 0.1.2 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
+Versie 0.1.3 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
 
 ## GitHub Pages
 1. Maak een nieuwe repository (bijvoorbeeld `Sumpel-Wheel-Of-Fortune`).
