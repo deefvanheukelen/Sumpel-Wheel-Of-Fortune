@@ -1,20 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const {TAU,mod,clamp,winnerIndex,boundaryCount,angularDelta,decayStep}=WheelCore;
-const PALETTE=['#e95157','#247bc5','#f2b83f','#129b8b','#8056c6','#ea7a36','#159cc0','#c74683','#3b9c50','#c43e60','#7476cb','#e2a722','#008ba3','#f06483','#4180cf','#6b9d37'];
-const GIFTS=['Pakje kiezen','Pakje stelen','Wisselen','Nog eens','Geef een pakje','Kies iemand','Verrassing','Iedereen wisselt'];
-const STORE='sumpel-wheel-settings-v1';
-const makeItems=(labels)=>labels.map((label,i)=>({label,color:PALETTE[i%PALETTE.length]}));
-function cleanItems(value){
-  if(!Array.isArray(value)||value.length<2||value.length>32)return makeItems(GIFTS);
-  return value.map((v,i)=>({label:String(v?.label??'').trim().slice(0,80)||'Vak '+(i+1),color:/^#[0-9a-f]{6}$/i.test(v?.color??'')?v.color:PALETTE[i%PALETTE.length]}));
-}
-let config={items:makeItems(GIFTS),sound:true};
-try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved)config={items:cleanItems(saved.items),sound:saved.sound!==false}}catch{}
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(config))}catch{}}
-let rotation=-(TAU/config.items.length)/2, spinning=false, gesture=null, raf=0, selected=-1, draft=null;
+let config=WheelConfig.load();
+function persist(){return WheelConfig.save(config)}
+let rotation=-(TAU/config.items.length)/2, spinning=false, gesture=null, raf=0, selected=-1;
 let canvas=$('wheel'),ctx=canvas.getContext('2d'),wheelWrap=$('wheelWrap'),stage=document.querySelector('.stage');
-const dialog=$('editor');
+const playResult=$('playResult');
+let playMode=false,nativePlay=false,enteringNative=false;
 function contrast(hex){
   const c=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
   const l=.2126*c[0]+.7152*c[1]+.0722*c[2];
@@ -100,8 +92,8 @@ function tick(old,newR,now){
 function advance(delta,now){const old=rotation;rotation+=delta;tick(old,rotation,now);drawWheel()}
 function setState(state){
   const busy=state==='Draait…'||state==='Loslaten om te draaien';
-  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('spin').disabled=busy;$('settings').disabled=busy;$('edit').disabled=busy;
-  $('spin').querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
+  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('settings').disabled=busy;$('edit').disabled=busy;
+  for(const id of ['spin','playSpin'])$(id).querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
 }
 function renderOptions(){
   $('segmentCount').textContent=config.items.length+' vakken';$('optionsSubtitle').textContent=config.items.length+' gelijke vakken';
@@ -113,7 +105,7 @@ function resetResult(){
 }
 function showWinner(){
   selected=winnerIndex(rotation,config.items.length);const item=config.items[selected],card=$('resultCard');card.classList.add('winner');card.style.setProperty('--win-color',item.color);card.style.setProperty('--win-ink',contrast(item.color));$('resultLabel').textContent='Het resultaat';$('resultText').textContent=item.label;$('resultHint').textContent='Het rad heeft gekozen!';renderOptions();const active=$('optionList').querySelector('.active');if(active){const list=$('optionList');const r=active.offsetTop-list.offsetTop;if(r<list.scrollTop||r+active.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=clamp(r-list.clientHeight/2,0,list.scrollHeight-list.clientHeight)}
-  celebrate(item.color);
+  celebrate(item.color);showPlayResult(item);
 }
 function startSpin(velocity){
   if(spinning)return;
@@ -170,46 +162,75 @@ function release(e,cancelled=false){
 canvas.addEventListener('pointerup',e=>release(e));canvas.addEventListener('pointercancel',e=>release(e,true));canvas.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)release(e,true)});
 canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();randomSpin()}});
 $('spin').addEventListener('click',randomSpin);
-function updateSound(){const on=config.sound;$('sound').setAttribute('aria-pressed',String(on));$('sound').setAttribute('aria-label',on?'Geluid uitschakelen':'Geluid inschakelen');$('soundText').textContent=on?'Geluid aan':'Geluid uit';$('soundIcon').innerHTML=on?'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>':'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="m16 9 6 6m0-6-6 6"/>'}
-$('sound').addEventListener('click',()=>{config.sound=!config.sound;updateSound();persist();if(config.sound)unlockAudio()});
-if(!document.documentElement.requestFullscreen||!document.fullscreenEnabled)$('fullscreen').hidden=true;else{
-  $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}});
-  document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fullscreen').setAttribute('aria-label',on?'Volledig scherm verlaten':'Volledig scherm');$('fullscreen').title=on?'Volledig scherm verlaten':'Volledig scherm';$('fullscreen').querySelector('span').textContent=on?'Scherm verlaten':'Volledig scherm'});
+$('playSpin').addEventListener('click',randomSpin);
+function updateSound(){
+  const on=config.sound, label=on?'Geluid uitschakelen':'Geluid inschakelen';
+  const markup=on?'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>':'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="m16 9 6 6m0-6-6 6"/>';
+  for(const [button,icon,text] of [['sound','soundIcon','soundText'],['playSound','playSoundIcon','playSoundText']]){
+    $(button).setAttribute('aria-pressed',String(on));$(button).setAttribute('aria-label',label);
+    $(text).textContent=on?'Geluid aan':'Geluid uit';$(icon).innerHTML=markup;
+  }
 }
-function newItem(index){return{label:'Vak '+(index+1),color:PALETTE[index%PALETTE.length]}}
+function toggleSound(){config.sound=!config.sound;updateSound();persist();if(config.sound)unlockAudio()}
+$('sound').addEventListener('click',toggleSound);
+$('playSound').addEventListener('click',toggleSound);
+function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function setPlayMode(on){
+  playMode=on;stage.classList.toggle('play-mode',on);document.body.classList.toggle('wheel-playing',on);
+  for(const el of document.querySelectorAll('body > .topbar, .main > .intro, .main > footer, .game-layout > .side'))el.inert=on;
+  if(!on&&playResult.open)playResult.close();
+  if(!on){$('fullscreen').focus({preventScroll:true})}
+  else {$('exitPlay').focus({preventScroll:true})}
+  requestAnimationFrame(sizeCanvas);
+}
+async function enterPlay(){
+  if(playMode||enteringNative)return;
+  setPlayMode(true);
+  const request=stage.requestFullscreen||stage.webkitRequestFullscreen;
+  if(!request)return; // Fallback: the dark play area fills the available viewport.
+  enteringNative=true;
+  try{
+    await request.call(stage);
+    nativePlay=fullscreenElement()===stage;
+  }catch{nativePlay=false}
+  finally{enteringNative=false;requestAnimationFrame(sizeCanvas)}
+}
+async function exitPlay(){
+  if(!playMode)return;
+  if(playResult.open)playResult.close();
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  try{if(fullscreenElement()===stage&&exit)await exit.call(document)}catch{}
+  nativePlay=false;enteringNative=false;setPlayMode(false);
+}
+function fullscreenChanged(){
+  if(fullscreenElement()===stage){nativePlay=true;if(!playMode)setPlayMode(true);return}
+  if(nativePlay){nativePlay=false;if(playMode)setPlayMode(false)}
+}
+document.addEventListener('fullscreenchange',fullscreenChanged);
+document.addEventListener('webkitfullscreenchange',fullscreenChanged);
+$('fullscreen').addEventListener('click',enterPlay);
+$('exitPlay').addEventListener('click',exitPlay);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&playMode&&!fullscreenElement()&&!playResult.open){e.preventDefault();exitPlay()}});
+$('dismissPlayResult').addEventListener('click',()=>playResult.close());
+playResult.addEventListener('click',e=>{if(e.target===playResult){const r=playResult.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playResult.close()}});
+function showPlayResult(item){
+  if(!playMode)return;
+  $('playResultText').textContent=item.label;
+  playResult.style.setProperty('--win-color',item.color);
+  playResult.style.setProperty('--win-ink',contrast(item.color));
+  if(!playResult.open)playResult.showModal();
+}
 function openEditor(){
-  if(spinning||gesture)return;draft=config.items.map(i=>({...i}));$('preset').value='';renderEditor();dialog.showModal();
+  if(spinning||gesture)return;
+  location.href='./settings.html';
 }
-function closeEditor(){if(dialog.open)dialog.close();draft=null}
-$('settings').addEventListener('click',openEditor);$('edit').addEventListener('click',openEditor);
-$('cancel').addEventListener('click',closeEditor);$('closeEditor').addEventListener('click',closeEditor);
-dialog.addEventListener('close',()=>{draft=null});
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeEditor()}});
-function updateCount(count){
-  if(!draft)return;const n=clamp(Math.round(count),2,32);
-  while(draft.length<n)draft.push(newItem(draft.length));if(draft.length>n)draft.length=n;renderEditor();
-}
-function renderEditor(){
-  if(!draft)return;
-  $('count').value=draft.length;$('minus').disabled=draft.length<=2;$('plus').disabled=$('addRow').disabled=draft.length>=32;
-  const list=$('editorList');list.replaceChildren();
-  draft.forEach((item,i)=>{
-    const row=document.createElement('div');row.className='editor-row';
-    const index=document.createElement('span');index.className='editor-index';index.textContent=i+1;
-    const color=document.createElement('input');color.type='color';color.value=item.color;color.setAttribute('aria-label','Kleur vak '+(i+1));color.addEventListener('input',()=>{item.color=color.value});
-    const text=document.createElement('input');text.type='text';text.value=item.label;text.maxLength=80;text.placeholder='Tekst vak '+(i+1);text.setAttribute('aria-label','Tekst vak '+(i+1));text.addEventListener('input',()=>{item.label=text.value});
-    const del=document.createElement('button');del.className='delete-row';del.disabled=draft.length<=2;del.setAttribute('aria-label','Vak '+(i+1)+' verwijderen');del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></svg>';del.addEventListener('click',()=>{draft.splice(i,1);renderEditor()});
-    row.append(index,color,text,del);list.append(row);
-  })
-}
-$('minus').addEventListener('click',()=>updateCount(draft.length-1));
-function addItem(){if(draft.length<32){updateCount(draft.length+1);$('editorList').lastElementChild?.querySelector('input[type=text]')?.focus()}}
-$('plus').addEventListener('click',()=>updateCount(draft.length+1));$('addRow').addEventListener('click',addItem);
-$('count').addEventListener('change',()=>{const n=Number($('count').value);updateCount(Number.isFinite(n)&&$('count').value!==''?n:draft.length)});
-$('preset').addEventListener('change',()=>{switch($('preset').value){case'gifts':draft=makeItems(GIFTS);break;case'numbers':draft=makeItems(Array.from({length:8},(_,i)=>String(i+1)));break;case'yesno':draft=makeItems(['Ja','Nee']);break;default:return}renderEditor();$('preset').value=''});
-function shuffled(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-$('randomize').addEventListener('click',()=>{const a=shuffled(PALETTE);const offset=Math.floor(Math.random()*a.length);draft.forEach((item,i)=>item.color=a[(i+offset)%a.length]);renderEditor()});
-$('save').addEventListener('click',()=>{if(!draft)return;const next=cleanItems(draft);config.items=next;persist();rotation=-TAU/next.length/2;resetResult();drawWheel();closeEditor()});
+$('settings').addEventListener('click',openEditor);
+$('edit').addEventListener('click',openEditor);
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  config=WheelConfig.load();
+  rotation=-TAU/config.items.length/2;resetResult();updateSound();drawWheel();
+});
 let confettiFrame=0;
 function celebrate(color){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;

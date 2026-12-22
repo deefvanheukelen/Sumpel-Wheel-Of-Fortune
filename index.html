@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=0.1.1">
   <title>Sumpel Wheel of Fortune</title>
 </head>
 <body>
@@ -35,9 +35,14 @@
     <p>Geef het rad een flinke swipe en laat het lot beslissen.</p>
   </section>
   <div class="game-layout">
-    <section class="stage" aria-label="Speel het rad">
+    <section class="stage" id="playStage" aria-label="Speel het rad">
       <div class="stage-glow"></div>
       <div class="stage-top"><span class="live"><span class="live-dot"></span><span id="stageState">Klaar om te draaien</span></span><span id="segmentCount">8 vakken</span></div>
+      <div class="play-toolbar">
+        <button class="play-control" id="playSound" aria-label="Geluid uitschakelen" aria-pressed="true" title="Geluid"><svg id="playSoundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span id="playSoundText">Geluid aan</span></button>
+        <span class="play-status" id="playState">Klaar om te draaien</span>
+        <button class="play-control" id="exitPlay" aria-label="Volledig scherm verlaten" title="Volledig scherm verlaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/></svg><span>Sluiten</span></button>
+      </div>
       <div class="wheel-area">
         <div class="wheel-wrap" id="wheelWrap">
           <canvas id="wheel" tabindex="0" role="button" aria-label="Rad van fortuin. Veeg om te draaien, of druk op Enter." width="800" height="800"></canvas>
@@ -48,7 +53,18 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 19l-5-6a1.6 1.6 0 0 1 2.4-2l2.6 2.5V5.8a1.8 1.8 0 0 1 3.6 0v5.5l4.4.8a2.6 2.6 0 0 1 2 3l-.9 4.4A3 3 0 0 1 16.2 22h-2.8a4.4 4.4 0 0 1-3.4-3z"/><path d="M3 5h4M5 3 3 5l2 2"/></svg>
         <span>Swipe harder voor een snellere draai</span>
       </div>
+      <div class="play-bottom">
+        <span class="play-swipe-hint">Swipe om te draaien</span>
+        <button class="spin-button play-spin" id="playSpin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6l3-3m0 0v6m0-6h-6"/></svg><span>Draai het rad</span></button>
+      </div>
       <canvas id="confetti" aria-hidden="true"></canvas>
+      <dialog id="playResult" class="play-result" aria-labelledby="playResultText">
+        <div class="play-result-inner">
+          <div class="play-result-star" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3l2.8 7.8L25 14l-8.2 3.2L14 25l-2.8-7.8L3 14l8.2-3.2L14 3z"/><path d="M23 3v6m-3-3h6"/></svg></div>
+          <div class="result-label">Het resultaat</div><h2 id="playResultText"></h2>
+          <button id="dismissPlayResult" class="primary-button" autofocus>Sluiten</button>
+        </div>
+      </dialog>
     </section>
     <aside class="side">
       <section class="result-card" id="resultCard" aria-live="polite">
@@ -66,22 +82,11 @@
       </section>
     </aside>
   </div>
-  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.0</span></footer>
+  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.1</span></footer>
 </main>
-<dialog id="editor" aria-labelledby="editorTitle">
-  <div class="dialog-shell">
-    <div class="dialog-header"><div><h2 id="editorTitle">Pas je rad aan</h2><p>Kies zelf wat er op het rad staat.</p></div><button class="close-button" id="closeEditor" aria-label="Sluiten">×</button></div>
-    <div class="dialog-body">
-      <div class="preset-row"><label for="preset">Voorbeelden</label><select id="preset"><option value="">Kies een voorbeeld</option><option value="gifts">Pakjesspel</option><option value="numbers">Nummers 1–8</option><option value="yesno">Ja / Nee</option></select></div>
-      <div class="count-row"><div><label for="count">Aantal vakken</label><p>2 tot 32 gelijke vakken</p></div><div class="stepper"><button id="minus" aria-label="Vak verwijderen">−</button><input id="count" type="number" min="2" max="32" inputmode="numeric" aria-label="Aantal vakken"><button id="plus" aria-label="Vak toevoegen">+</button></div></div>
-      <div class="editor-list-heading"><span>Tekst en kleur per vak</span><button class="text-button" id="randomize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 8-12 12-12h3m-4-4 4 4-4 4"/></svg> Willekeurige kleuren</button></div>
-      <div id="editorList"></div>
-      <button class="add-button" id="addRow">+ Vak toevoegen</button>
-    </div>
-    <div class="dialog-footer"><button id="cancel" class="secondary-button">Annuleren</button><button id="save" class="primary-button">Opslaan</button></div>
-  </div>
-</dialog>
+
 <script src="./wheel-core.js"></script>
-<script src="./app.js"></script>
+<script src="./wheel-config.js?v=0.1.1"></script>
+<script src="./app.js?v=0.1.1"></script>
 </body>
 </html>

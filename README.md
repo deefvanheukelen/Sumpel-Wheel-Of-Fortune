@@ -1,6 +1,6 @@
 # Sumpel Wheel of Fortune
 
-Versie 0.1.0 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
+Versie 0.1.1 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
 
 ## GitHub Pages
 1. Maak een nieuwe repository (bijvoorbeeld `Sumpel-Wheel-Of-Fortune`).
@@ -10,11 +10,11 @@ Versie 0.1.0 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en Jav
 
 ## Gebruik
 - Veeg op het rad, links of rechts, of sleep met de muis. Sneller vegen geeft meer draaisnelheid; het rad loopt vanzelf uit. Je kunt ook op Draai het rad drukken.
-- Klik Instellingen of Aanpassen om 2–32 vakken in te stellen. Gebruik de kleurkiezer naast elk vak of Willekeurige kleuren voor het hele rad.
+- Klik Instellingen of Aanpassen om op een aparte pagina 2–32 vakken in te stellen. Gebruik de kleurkiezer naast elk vak of Willekeurige kleuren voor het hele rad.
 - De indeling en geluidsinstelling blijven lokaal in de browser bewaard. Er is geen account, backend, tracking of externe bibliotheek.
 - Het ratelgeluid wordt in de browser gemaakt; geluid kan pas na een gebruikersinteractie spelen.
 - De browser kan de web-app als PWA installeren via het browser-menu. Na het eerste succesvolle online bezoek is de app ook offline bruikbaar, als de browser de serviceworker en caches toestaat.
-- Volledig scherm werkt op browsers die de Fullscreen API ondersteunen.
+- Volledig scherm toont alleen het donkere rad en de speelbediening. Het resultaat verschijnt als pop-up. Bij browsers zonder Fullscreen API vult de speelstand de beschikbare viewport.
 - Vakken zijn gelijk. Zeer lange teksten of veel smalle vakken kunnen op het rad zelf afgekort worden; de volledige tekst blijft zichtbaar in de lijst en het resultaat.
 
 ## Lokale test

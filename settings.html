@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213c">
+  <meta name="description" content="Draai, speel en verras met je eigen rad van fortuin.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=0.1.1">
+  <title>Rad aanpassen · Sumpel Wheel of Fortune</title>
+</head>
+<body class="settings-page">
+<header class="topbar">
+  <div class="top-inner">
+    <div class="brand"><div class="brand-icon" aria-hidden="true">S</div><div><span class="brand-name">Sumpel</span><span class="brand-sub">Wheel of Fortune</span></div></div>
+    <button class="header-button settings-back" id="back" aria-label="Terug naar het rad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg><span>Terug naar het rad</span></button>
+  </div>
+</header>
+<main class="settings-main">
+  <section class="intro">
+    <h1>Pas je rad aan</h1>
+    <p>Kies zelf wat er op het rad staat.</p>
+  </section>
+  <section class="settings-card" aria-label="Vakken instellen">
+    <div class="settings-body">
+      <div class="preset-row"><label for="preset">Voorbeelden</label><select id="preset"><option value="">Kies een voorbeeld</option><option value="gifts">Pakjesspel</option><option value="numbers">Nummers 1–8</option><option value="yesno">Ja / Nee</option></select></div>
+      <div class="count-row"><div><label for="count">Aantal vakken</label><p>2 tot 32 gelijke vakken</p></div><div class="stepper"><button id="minus" aria-label="Vak verwijderen">−</button><input id="count" type="number" min="2" max="32" inputmode="numeric" aria-label="Aantal vakken"><button id="plus" aria-label="Vak toevoegen">+</button></div></div>
+      <div class="editor-list-heading"><span>Tekst en kleur per vak</span><button class="text-button" id="randomize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 8-12 12-12h3m-4-4 4 4-4 4"/></svg> Willekeurige kleuren</button></div>
+      <div id="editorList"></div>
+      <button class="add-button" id="addRow">+ Vak toevoegen</button>
+    </div>
+    <div class="settings-footer">
+      <p class="settings-error" id="saveError" role="alert" hidden>Opslaan lukt niet. Controleer of je browser lokale opslag toestaat.</p>
+      <div class="settings-actions"><button id="cancel" class="secondary-button">Annuleren</button><button id="save" class="primary-button">Opslaan</button></div>
+    </div>
+  </section>
+  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.1</span></footer>
+</main>
+<script src="./wheel-core.js"></script>
+<script src="./wheel-config.js?v=0.1.1"></script>
+<script src="./settings.js?v=0.1.1"></script>
+</body>
+</html>
