@@ -1,6 +1,6 @@
 # Sumpel Wheel of Fortune
 
-Versie 0.1.1 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
+Versie 0.1.2 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
 
 ## GitHub Pages
 1. Maak een nieuwe repository (bijvoorbeeld `Sumpel-Wheel-Of-Fortune`).
@@ -14,7 +14,7 @@ Versie 0.1.1 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en Jav
 - De indeling en geluidsinstelling blijven lokaal in de browser bewaard. Er is geen account, backend, tracking of externe bibliotheek.
 - Het ratelgeluid wordt in de browser gemaakt; geluid kan pas na een gebruikersinteractie spelen.
 - De browser kan de web-app als PWA installeren via het browser-menu. Na het eerste succesvolle online bezoek is de app ook offline bruikbaar, als de browser de serviceworker en caches toestaat.
-- Volledig scherm toont alleen het donkere rad en de speelbediening. Het resultaat verschijnt als pop-up. Bij browsers zonder Fullscreen API vult de speelstand de beschikbare viewport.
+- Volledig scherm centreert het rad en benut nagenoeg de volledige kortste schermafmeting; de bediening staat in de hoeken. Het resultaat verschijnt als pop-up. Bij browsers zonder Fullscreen API vult de speelstand de beschikbare viewport.
 - Vakken zijn gelijk. Zeer lange teksten of veel smalle vakken kunnen op het rad zelf afgekort worden; de volledige tekst blijft zichtbaar in de lijst en het resultaat.
 
 ## Lokale test

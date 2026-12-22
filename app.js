@@ -18,6 +18,14 @@ function sizeCanvas(){
   if(canvas.width!==pixels||canvas.height!==pixels){canvas.width=pixels;canvas.height=pixels;}
   drawWheel();
 }
+// A measured square avoids grid/container-unit sizing inconsistencies in native fullscreen.
+function sizePlayWheel(){
+  if(!playMode){stage.style.removeProperty('--play-diameter');return}
+  const {width,height}=stage.getBoundingClientRect();
+  const diameter=Math.floor(Math.min(width,height));
+  if(diameter>0)stage.style.setProperty('--play-diameter',diameter+'px');
+}
+function refreshPlayGeometry(){sizePlayWheel();sizeCanvas()}
 function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=fill;ctx.fill()}
 function gradientRadial(r,stops){const g=ctx.createRadialGradient(0,0,r*.18,0,0,r);for(const [p,c] of stops)g.addColorStop(p,c);return g}
 function wrapText(text,maxWidth,maxLines){
@@ -92,7 +100,7 @@ function tick(old,newR,now){
 function advance(delta,now){const old=rotation;rotation+=delta;tick(old,rotation,now);drawWheel()}
 function setState(state){
   const busy=state==='Draait…'||state==='Loslaten om te draaien';
-  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('settings').disabled=busy;$('edit').disabled=busy;
+  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('playSpin').setAttribute('aria-label',busy?'Het rad draait':'Draai het rad');$('settings').disabled=busy;$('edit').disabled=busy;
   for(const id of ['spin','playSpin'])$(id).querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
 }
 function renderOptions(){
@@ -181,7 +189,7 @@ function setPlayMode(on){
   if(!on&&playResult.open)playResult.close();
   if(!on){$('fullscreen').focus({preventScroll:true})}
   else {$('exitPlay').focus({preventScroll:true})}
-  requestAnimationFrame(sizeCanvas);
+  refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry);
 }
 async function enterPlay(){
   if(playMode||enteringNative)return;
@@ -193,7 +201,7 @@ async function enterPlay(){
     await request.call(stage);
     nativePlay=fullscreenElement()===stage;
   }catch{nativePlay=false}
-  finally{enteringNative=false;requestAnimationFrame(sizeCanvas)}
+  finally{enteringNative=false;requestAnimationFrame(refreshPlayGeometry)}
 }
 async function exitPlay(){
   if(!playMode)return;
@@ -203,7 +211,7 @@ async function exitPlay(){
   nativePlay=false;enteringNative=false;setPlayMode(false);
 }
 function fullscreenChanged(){
-  if(fullscreenElement()===stage){nativePlay=true;if(!playMode)setPlayMode(true);return}
+  if(fullscreenElement()===stage){nativePlay=true;if(!playMode)setPlayMode(true);refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry);return}
   if(nativePlay){nativePlay=false;if(playMode)setPlayMode(false)}
 }
 document.addEventListener('fullscreenchange',fullscreenChanged);
@@ -243,5 +251,10 @@ function celebrate(color){
   }confettiFrame=requestAnimationFrame(loop);
 }
 updateSound();renderOptions();sizeCanvas();
-if('ResizeObserver'in window)new ResizeObserver(sizeCanvas).observe(wheelWrap);else window.addEventListener('resize',sizeCanvas);
+if('ResizeObserver'in window){
+  new ResizeObserver(sizeCanvas).observe(wheelWrap);
+  new ResizeObserver(()=>{if(playMode)refreshPlayGeometry()}).observe(stage);
+}
+window.addEventListener('resize',refreshPlayGeometry);
+window.visualViewport?.addEventListener('resize',refreshPlayGeometry);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

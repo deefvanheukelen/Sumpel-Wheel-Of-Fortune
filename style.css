@@ -21,27 +21,52 @@ dialog{border:none;padding:0;width:min(94vw,610px);max-width:100%;max-height:min
 @media(max-width:700px){.settings-main{padding:22px 14px 14px}.settings-body{padding:16px}.settings-footer{padding:13px 16px;padding-bottom:max(13px,env(safe-area-inset-bottom))}.settings-back{width:auto;padding:10px 12px}.settings-back span{display:inline;font-size:14px}}
 @media(max-width:365px){.settings-back span{display:none}.settings-back{width:44px}}
 
-/* The play area itself is fullscreen, with its own controls and result dialog. */
+/* Fullscreen: absolute positioning makes the wheel independent of the controls
+   and of the normal game's grid/flex layout. The midpoint is the viewport midpoint. */
 .play-toolbar,.play-bottom{display:none}
 body.wheel-playing{overflow:hidden}
 .stage.play-mode{
-  position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;max-width:none;min-height:0;
-  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;align-items:center;
-  border-radius:0;box-shadow:none;
-  padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;
+  max-width:none;min-width:0;max-height:none;min-height:0;
+  display:block;margin:0;padding:0;border-radius:0;box-shadow:none;
+  --play-diameter:min(100vw,100vh);
+  --play-top:max(12px,env(safe-area-inset-top));
+  --play-right:max(12px,env(safe-area-inset-right));
+  --play-bottom:max(12px,env(safe-area-inset-bottom));
+  --play-left:max(12px,env(safe-area-inset-left));
 }
-.stage.play-mode:fullscreen,.stage.play-mode:-webkit-full-screen{width:100%;height:100%;margin:0}
+@supports(height:100dvh){.stage.play-mode{--play-diameter:min(100vw,100dvh)}}
+.stage.play-mode:fullscreen{width:100%;height:100%;margin:0}
+.stage.play-mode:-webkit-full-screen{width:100%;height:100%;margin:0}
 .stage.play-mode .stage-top,.stage.play-mode .stage-bottom{display:none}
-.stage.play-mode .play-toolbar,.stage.play-mode .play-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;position:relative;z-index:5}
-.stage.play-mode .play-toolbar{align-self:start}
-.stage.play-mode .play-bottom{align-self:end}
-.play-control{color:#f0f5ff;display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border:1px solid #ffffff37;background:#ffffff13;border-radius:11px;font-size:14px;font-weight:650;white-space:nowrap}
-.play-control:hover{background:#ffffff24}
-.play-status{color:#c6d4e5;font-size:15px;text-align:center;line-height:1.2}
-.play-swipe-hint{color:#c6d4e5;font-size:14px;line-height:1.25}
-.stage.play-mode .wheel-area{width:100%;height:100%;min-height:0;padding:6px 0;display:grid;place-items:center;container-type:size}
-.stage.play-mode .wheel-wrap{width:min(100%,calc(100dvh - 142px),1100px);max-width:100%;min-width:0;aspect-ratio:1}
-@supports(width:1cqh){.stage.play-mode .wheel-wrap{width:min(100cqw,calc(100cqh - 14px),1100px)}}
+.stage.play-mode .wheel-area{
+  position:absolute;inset:0;display:block;margin:0;padding:0;
+  width:auto;height:auto;min-width:0;min-height:0;container-type:normal;
+}
+.stage.play-mode .wheel-wrap{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:var(--play-diameter);height:var(--play-diameter);
+  min-width:0;min-height:0;max-width:none;max-height:none;aspect-ratio:1/1;
+  margin:0;padding:0;filter:none;
+}
+.stage.play-mode .wheel-wrap canvas{display:block;width:100%;height:100%;max-width:none}
+.stage.play-mode .pointer{top:0;z-index:2}
+.stage.play-mode .play-toolbar,.stage.play-mode .play-bottom{
+  position:absolute;left:var(--play-left);right:var(--play-right);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-width:0;z-index:5;pointer-events:none;
+}
+.stage.play-mode .play-toolbar{top:var(--play-top)}
+.stage.play-mode .play-bottom{bottom:var(--play-bottom)}
+.stage.play-mode .play-toolbar button,.stage.play-mode .play-bottom button{pointer-events:auto}
+.play-control{
+  color:#f0f5ff;display:flex;gap:8px;align-items:center;justify-content:center;
+  min-height:44px;padding:9px 13px;border:1px solid #ffffff37;
+  background:#243653eb;border-radius:11px;font-size:14px;font-weight:650;white-space:nowrap;
+}
+.play-control:hover{background:#324a6b}
+.stage.play-mode .play-status{display:none}
+.play-version{color:#c6d4e5;font-size:12px;line-height:1.25}
 .play-spin{margin-left:auto;min-height:49px;min-width:0;padding:11px 17px;font-size:17px;white-space:nowrap;border:1px solid #ffffff20}
 .play-spin svg{width:22px;height:22px}
 .play-result{width:min(90vw,440px);max-width:calc(100vw - 28px);max-height:calc(100dvh - 30px);overflow:auto;border:1px solid var(--win-color,#ffda8b);border-radius:22px;box-shadow:inset 0 5px var(--win-color,#ffda8b),0 20px 70px #0007}
@@ -51,23 +76,18 @@ body.wheel-playing{overflow:hidden}
 .play-result-star svg{width:38px;height:38px}
 .play-result h2{margin:0 0 7px;font-size:clamp(25px,6vw,36px);line-height:1.13;overflow-wrap:anywhere;max-width:100%}
 .play-result .primary-button{width:100%;flex:none}
-@media(max-width:600px){.play-toolbar{gap:7px}.play-control span{display:none}.play-status{font-size:13px}.play-swipe-hint{font-size:13px}.play-spin{font-size:15px;min-height:46px;padding:10px 12px}.play-spin svg{width:20px;height:20px}}
+@media(max-width:600px){
+  .play-toolbar{gap:7px}.play-control span{display:none}
+  .play-spin{font-size:15px;min-height:46px;padding:10px 12px}.play-spin svg{width:20px;height:20px}
+}
 @media(max-height:460px) and (orientation:landscape){
-  .stage.play-mode{padding:8px 12px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(110px,1fr) minmax(0,5fr) minmax(110px,1fr);align-items:stretch}
-  .stage.play-mode .play-toolbar{display:contents}
-  .stage.play-mode #playSound{grid-column:1;grid-row:1;place-self:start}
-  .stage.play-mode #exitPlay{grid-column:3;grid-row:1;place-self:start end}
-  .stage.play-mode .play-status{display:none}
-  .stage.play-mode .wheel-area{grid-column:2;grid-row:1;padding:6px 0}
-  .stage.play-mode .wheel-wrap{width:min(100%,calc(100dvh - 36px),1100px)}
-  @supports(width:1cqh){.stage.play-mode .wheel-wrap{width:min(100cqw,calc(100cqh - 14px),1100px)}}
-  .stage.play-mode .play-bottom{grid-column:3;grid-row:1;place-self:end end}
-  .stage.play-mode .play-swipe-hint{display:none}
   .stage.play-mode .play-control span{display:none}
-  .stage.play-mode .play-spin{font-size:14px;padding:9px;white-space:normal;max-width:132px}
-  .stage.play-mode .play-spin svg{display:none}
+  .stage.play-mode .play-spin{font-size:14px;padding:9px}
   .play-result-inner{padding:17px;gap:8px}.play-result-star{width:42px;height:42px}.play-result-star svg{width:28px;height:28px}.play-result h2{font-size:25px}
 }
-/* Keep fullscreen available even on the smallest supported phones. */
+/* Very small, nearly square windows: keep the spin control in the free corner. */
+@media(max-width:500px) and (min-aspect-ratio:5/6) and (max-aspect-ratio:6/5){
+  .stage.play-mode .play-control span,.stage.play-mode .play-spin span{display:none}
+  .stage.play-mode .play-spin{width:46px;height:46px;padding:0}
+}
 @media(max-width:365px){.fullscreen-button{display:flex}}
-.stage.play-mode{margin:0}
