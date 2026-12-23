@@ -141,3 +141,25 @@ body.wheel-playing{overflow:hidden}
 .restart-round svg{width:19px;height:19px}
 .play-round-tools{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
 .play-result-hint{margin:0 0 4px;color:var(--muted);font-size:15px;line-height:1.4}
+
+/* Full-viewport play is the only game screen; settings remain a separate page. */
+body.wheel-playing{background:#122038;overscroll-behavior:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.play-top-tools{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.native-fullscreen{margin-left:auto;width:44px;padding:9px}
+.stage.play-mode .play-settings{min-height:48px;font-size:16px;padding:10px 13px}
+.stage.play-mode .play-settings span{display:inline}
+.play-version{white-space:nowrap}
+@media(max-width:600px){
+  .stage.play-mode .play-settings{font-size:14px;min-height:46px;padding:9px 10px}
+  .play-top-tools{gap:6px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  .stage.play-mode .play-settings span{display:inline}
+  .stage.play-mode .play-settings{min-height:42px}
+}
+@media(max-width:500px) and (min-aspect-ratio:5/6) and (max-aspect-ratio:6/5){
+  .stage.play-mode .play-settings span{display:none}
+  .stage.play-mode .play-settings{width:46px;height:46px;padding:0}
+  .play-version{font-size:11px}
+}

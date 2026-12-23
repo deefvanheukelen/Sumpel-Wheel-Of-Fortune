@@ -4,6 +4,7 @@ const {clamp}=WheelCore;
 const {PALETTE,GIFTS,makeItems,cleanItems}=WheelConfig;
 const config=WheelConfig.load();
 $('eliminate').checked=config.eliminate;
+$('settingsSound').checked=config.sound;
 let draft=config.items.map(i=>({...i,photo:i.photo?{...i.photo}:undefined}));
 const pendingPhotos=new Map(),thumbnailUrls=new Map();
 let saving=false;
@@ -46,7 +47,7 @@ $('cancel').addEventListener('click',returnToRad);
 $('save').addEventListener('click',async()=>{
   if(!draft||saving)return;
   saving=true;$('save').disabled=true;$('save').textContent='Opslaan…';$('saveError').hidden=true;
-  const previous=WheelConfig.load(),next={items:cleanItems(draft),sound:previous.sound,eliminate:$('eliminate').checked,remaining:null};
+  const previous=WheelConfig.load(),next={items:cleanItems(draft),sound:$('settingsSound').checked,eliminate:$('eliminate').checked,remaining:null};
   // Keep the ongoing round on a no-change save. Editing the wheel or disabling the mode starts fresh.
   if(next.eliminate&&previous.eliminate&&JSON.stringify(next.items)===JSON.stringify(previous.items))next.remaining=previous.remaining;
   const ids=new Set(next.items.map(item=>item.photo?.id).filter(Boolean));

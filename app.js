@@ -8,7 +8,7 @@ function persist(){return WheelConfig.save(config)}
 let rotation=-(TAU/activeItems.length)/2, spinning=false, gesture=null, raf=0, selected=-1;
 let canvas=$('wheel'),ctx=canvas.getContext('2d'),wheelWrap=$('wheelWrap'),stage=document.querySelector('.stage');
 const playResult=$('playResult');
-let playMode=false,nativePlay=false,enteringNative=false;
+let changingFullscreen=false;
 const {contrast,drawPhoto,drawLabel}=WheelPhotoCore;
 const C=400,R=380,OUT=357,INNER=79;
 function sizeCanvas(){
@@ -18,7 +18,6 @@ function sizeCanvas(){
 }
 // A measured square avoids grid/container-unit sizing inconsistencies in native fullscreen.
 function sizePlayWheel(){
-  if(!playMode){stage.style.removeProperty('--play-diameter');return}
   const {width,height}=stage.getBoundingClientRect();
   const diameter=Math.floor(Math.min(width,height));
   if(diameter>0)stage.style.setProperty('--play-diameter',diameter+'px');
@@ -112,46 +111,36 @@ function tick(old,newR,now){
 function advance(delta,now){const old=rotation;rotation+=delta;tick(old,rotation,now);drawWheel()}
 function setState(state){
   const busy=state==='Draait…'||state==='Loslaten om te draaien';
-  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('playSpin').setAttribute('aria-label',busy?'Het rad draait':'Draai het rad');$('settings').disabled=busy;$('edit').disabled=busy;$('restartRound').disabled=busy;$('playRestart').disabled=busy;
-  for(const id of ['spin','playSpin'])$(id).querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
+  stage.classList.toggle('spinning',busy);$('playState').textContent=state;
+  $('playSpin').disabled=$('settings').disabled=$('playRestart').disabled=$('fullscreen').disabled=busy;
+  $('playSpin').setAttribute('aria-label',busy?'Het rad draait':'Draai het rad');
+  $('playSpin').querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
 }
 function renderOptions(){
-  const reduced=config.eliminate&&activeItems.length<config.items.length;
   $('segmentCount').textContent=activeItems.length+' vakken';
-  $('optionsSubtitle').textContent=config.eliminate?activeItems.length+' van '+config.items.length+' over':activeItems.length+' gelijke vakken';
-  $('restartRound').hidden=$('playRestart').hidden=!reduced;
-  const list=$('optionList');list.replaceChildren();
-  activeItems.forEach((item,i)=>{const row=document.createElement('div');row.className='option'+(selected===i?' active':'');const dot=document.createElement('span');dot.className='swatch';dot.style.backgroundColor=item.color;const label=document.createElement('span');label.className='option-label';label.textContent=item.label;const check=document.createElement('span');check.className='check';check.textContent='✓';check.setAttribute('aria-hidden','true');row.append(dot,label,check);list.append(row)});
-}
-function resetResult(){
-  selected=-1;const card=$('resultCard');card.classList.remove('winner');$('resultLabel').textContent='Uitkomst';$('resultText').textContent='Wat wordt het?';$('resultHint').textContent='Draai het rad en ontdek het!';renderOptions();
+  $('playRestart').hidden=!(config.eliminate&&activeItems.length<config.items.length);
 }
 function showWinner(){
   selected=winnerIndex(rotation,activeItems.length);
-  const item=activeItems[selected],card=$('resultCard');
-  card.classList.add('winner');card.style.setProperty('--win-color',item.color);card.style.setProperty('--win-ink',contrast(item.color));
-  $('resultLabel').textContent='Het resultaat';$('resultText').textContent=item.label;
-  let hint='Het rad heeft gekozen!';
+  const item=activeItems[selected];
+  let hint='';
   if(WheelConfig.removeWinner(config,selected)){
     selected=-1;syncActiveItems();rotation=-TAU/activeItems.length/2;persist();drawWheel();
     hint=activeItems.length===2?'Dit vak valt weg. De laatste 2 blijven op het rad.':'Dit vak valt weg. Nog '+activeItems.length+' vakken over.';
   }else if(config.eliminate){
     hint='De laatste 2 vakken blijven op het rad.';
   }
-  $('resultHint').textContent=hint;renderOptions();
-  const active=$('optionList').querySelector('.active');if(active){const list=$('optionList');const r=active.offsetTop-list.offsetTop;if(r<list.scrollTop||r+active.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=clamp(r-list.clientHeight/2,0,list.scrollHeight-list.clientHeight)}
-  celebrate(item.color);showPlayResult(item,config.eliminate?hint:'');
+  renderOptions();celebrate(item.color);showPlayResult(item,hint);
 }
 function restartRound(){
   if(spinning||gesture||!config.eliminate||activeItems.length===config.items.length)return;
-  config.remaining=null;syncActiveItems();rotation=-TAU/activeItems.length/2;persist();resetResult();drawWheel();
+  config.remaining=null;syncActiveItems();rotation=-TAU/activeItems.length/2;persist();selected=-1;renderOptions();drawWheel();
   setState('Klaar om te draaien');
 }
-$('restartRound').addEventListener('click',restartRound);
 $('playRestart').addEventListener('click',restartRound);
 function startSpin(velocity){
-  if(spinning)return;
-  unlockAudio();resetResult();spinning=true;setState('Draait…');$('resultText').textContent='Even wachten…';$('resultHint').textContent='Het rad draait uit.';let speed=clamp(Math.abs(velocity),.9,24)*Math.sign(velocity||1),prev=performance.now();
+  if(spinning||playResult.open)return;
+  unlockAudio();spinning=true;setState('Draait…');let speed=clamp(Math.abs(velocity),.9,24)*Math.sign(velocity||1),prev=performance.now();
   function frame(now){
     const dt=Math.max(0,(now-prev)/1000);prev=now;
     const remaining=Math.log(Math.abs(speed)/.12)/.58;const step=decayStep(speed,Math.min(dt,Math.max(0,remaining)),.58);advance(step.delta,now);speed=step.speed;
@@ -161,13 +150,13 @@ function startSpin(velocity){
   raf=requestAnimationFrame(frame);
 }
 function randomSpin(){
-  if(spinning||gesture)return;
+  if(spinning||gesture||playResult.open)return;
   const buf=new Uint32Array(2);if(window.crypto?.getRandomValues)crypto.getRandomValues(buf);else{buf[0]=Math.random()*4294967296;buf[1]=Math.random()*4294967296}
   const v=10+buf[0]/4294967296*13;startSpin((buf[1]%2?1:-1)*v);
 }
 function position(e){return{x:e.clientX,y:e.clientY,t:performance.now()}}
 canvas.addEventListener('pointerdown',e=>{
-  if(spinning||gesture||e.button!==0)return;
+  if(spinning||gesture||playResult.open||e.button!==0)return;
   e.preventDefault();unlockAudio();const rect=canvas.getBoundingClientRect(),p=position(e);
   gesture={id:e.pointerId,first:p,last:p,center:{x:rect.left+rect.width/2,y:rect.top+rect.height/2},radius:rect.width/2,mode:null,travel:0,samples:[],startRotation:rotation,moved:false};
   try{canvas.setPointerCapture(e.pointerId)}catch{}
@@ -180,7 +169,7 @@ canvas.addEventListener('pointermove',e=>{
     const ax=g.first.x-g.center.x,ay=g.first.y-g.center.y,dist=Math.hypot(ax,ay);
     const tangency=Math.abs(ax*dy-ay*dx)/(Math.max(1,dist)*Math.hypot(dx,dy));
     g.mode=dist<g.radius*.28||tangency<.30?(Math.abs(dx)>=Math.abs(dy)?'linear-x':'linear-y'):'angular';
-    g.moved=true;resetResult();setState('Loslaten om te draaien');
+    g.moved=true;setState('Loslaten om te draaien');
   }
   const da=angularDelta(g.last,p,g.center,g.mode,g.radius),dt=Math.max(1,p.t-g.last.t);
   const old=rotation;advance(clamp(da,-.8,.8),p.t);g.travel+=Math.hypot(p.x-g.last.x,p.y-g.last.y);
@@ -203,60 +192,50 @@ function release(e,cancelled=false){
 }
 canvas.addEventListener('pointerup',e=>release(e));canvas.addEventListener('pointercancel',e=>release(e,true));canvas.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)release(e,true)});
 canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();randomSpin()}});
-$('spin').addEventListener('click',randomSpin);
 $('playSpin').addEventListener('click',randomSpin);
 function updateSound(){
   const on=config.sound, label=on?'Geluid uitschakelen':'Geluid inschakelen';
   const markup=on?'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>':'<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="m16 9 6 6m0-6-6 6"/>';
-  for(const [button,icon,text] of [['sound','soundIcon','soundText'],['playSound','playSoundIcon','playSoundText']]){
-    $(button).setAttribute('aria-pressed',String(on));$(button).setAttribute('aria-label',label);
-    $(text).textContent=on?'Geluid aan':'Geluid uit';$(icon).innerHTML=markup;
-  }
+  $('playSound').setAttribute('aria-pressed',String(on));$('playSound').setAttribute('aria-label',label);
+  $('playSoundText').textContent=on?'Geluid aan':'Geluid uit';$('playSoundIcon').innerHTML=markup;
 }
 function toggleSound(){config.sound=!config.sound;updateSound();persist();if(config.sound)unlockAudio()}
-$('sound').addEventListener('click',toggleSound);
 $('playSound').addEventListener('click',toggleSound);
+// The page always fills the available viewport. Browser chrome can only be
+// hidden by the native fullscreen API following a user action.
 function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
-function setPlayMode(on){
-  playMode=on;stage.classList.toggle('play-mode',on);document.body.classList.toggle('wheel-playing',on);
-  for(const el of document.querySelectorAll('body > .topbar, .main > .intro, .main > footer, .game-layout > .side'))el.inert=on;
-  if(!on&&playResult.open)playResult.close();
-  if(!on){$('fullscreen').focus({preventScroll:true})}
-  else {$('exitPlay').focus({preventScroll:true})}
-  refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry);
-}
-async function enterPlay(){
-  if(playMode||enteringNative)return;
-  setPlayMode(true);
+function updateFullscreenButton(){
   const request=stage.requestFullscreen||stage.webkitRequestFullscreen;
-  if(!request)return; // Fallback: the dark play area fills the available viewport.
-  enteringNative=true;
+  const enabled=typeof request==='function'&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
+  const native=fullscreenElement()===stage;
+  const installedFullscreen=window.matchMedia('(display-mode: fullscreen)').matches&&!native;
+  $('fullscreen').hidden=(!enabled||installedFullscreen)&&!native;
+  const label=native?'Browservenster herstellen':'Browser op volledig scherm';
+  $('fullscreen').setAttribute('aria-label',label);$('fullscreen').title=label;
+  $('fullscreenIcon').innerHTML=native?'<path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/>':'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>';
+}
+async function toggleNativeFullscreen(){
+  if(changingFullscreen||spinning||gesture)return;
+  changingFullscreen=true;
   try{
-    await request.call(stage);
-    nativePlay=fullscreenElement()===stage;
-  }catch{nativePlay=false}
-  finally{enteringNative=false;requestAnimationFrame(refreshPlayGeometry)}
+    if(fullscreenElement()===stage){
+      const exit=document.exitFullscreen||document.webkitExitFullscreen;
+      if(exit)await exit.call(document);
+    }else{
+      const request=stage.requestFullscreen||stage.webkitRequestFullscreen;
+      if(request)await request.call(stage);
+    }
+  }catch{}finally{
+    changingFullscreen=false;updateFullscreenButton();refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry);
+  }
 }
-async function exitPlay(){
-  if(!playMode)return;
-  if(playResult.open)playResult.close();
-  const exit=document.exitFullscreen||document.webkitExitFullscreen;
-  try{if(fullscreenElement()===stage&&exit)await exit.call(document)}catch{}
-  nativePlay=false;enteringNative=false;setPlayMode(false);
-}
-function fullscreenChanged(){
-  if(fullscreenElement()===stage){nativePlay=true;if(!playMode)setPlayMode(true);refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry);return}
-  if(nativePlay){nativePlay=false;if(playMode)setPlayMode(false)}
-}
+function fullscreenChanged(){updateFullscreenButton();refreshPlayGeometry();requestAnimationFrame(refreshPlayGeometry)}
 document.addEventListener('fullscreenchange',fullscreenChanged);
 document.addEventListener('webkitfullscreenchange',fullscreenChanged);
-$('fullscreen').addEventListener('click',enterPlay);
-$('exitPlay').addEventListener('click',exitPlay);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&playMode&&!fullscreenElement()&&!playResult.open){e.preventDefault();exitPlay()}});
+$('fullscreen').addEventListener('click',toggleNativeFullscreen);
 $('dismissPlayResult').addEventListener('click',()=>playResult.close());
 playResult.addEventListener('click',e=>{if(e.target===playResult){const r=playResult.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playResult.close()}});
 function showPlayResult(item,hint){
-  if(!playMode)return;
   $('playResultText').textContent=item.label;
   $('playResultHint').textContent=hint||'';$('playResultHint').hidden=!hint;
   playResult.style.setProperty('--win-color',item.color);
@@ -268,11 +247,10 @@ function openEditor(){
   location.href='./settings.html';
 }
 $('settings').addEventListener('click',openEditor);
-$('edit').addEventListener('click',openEditor);
 window.addEventListener('pageshow',event=>{
   if(!event.persisted)return;
   config=WheelConfig.load();syncActiveItems();
-  rotation=-TAU/activeItems.length/2;resetResult();updateSound();invalidateLayer();loadWheelPhotos();
+  rotation=-TAU/activeItems.length/2;selected=-1;renderOptions();updateSound();updateFullscreenButton();refreshPlayGeometry();loadWheelPhotos();
 });
 let confettiFrame=0;
 function celebrate(color){
@@ -285,10 +263,10 @@ function celebrate(color){
     if(age<2.3)confettiFrame=requestAnimationFrame(loop);else c.clearRect(0,0,r.width,r.height);
   }confettiFrame=requestAnimationFrame(loop);
 }
-updateSound();renderOptions();sizeCanvas();loadWheelPhotos();
+updateSound();updateFullscreenButton();renderOptions();refreshPlayGeometry();loadWheelPhotos();
 if('ResizeObserver'in window){
   new ResizeObserver(sizeCanvas).observe(wheelWrap);
-  new ResizeObserver(()=>{if(playMode)refreshPlayGeometry()}).observe(stage);
+  new ResizeObserver(refreshPlayGeometry).observe(stage);
 }
 window.addEventListener('resize',refreshPlayGeometry);
 window.visualViewport?.addEventListener('resize',refreshPlayGeometry);
