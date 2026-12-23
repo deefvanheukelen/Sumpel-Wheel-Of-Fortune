@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.1.3">
+  <link rel="stylesheet" href="./style.css?v=0.1.4">
   <title>Rad aanpassen · Sumpel Wheel of Fortune</title>
 </head>
 <body class="settings-page">
@@ -28,7 +28,7 @@
     <div class="settings-body">
       <div class="preset-row"><label for="preset">Voorbeelden</label><select id="preset"><option value="">Kies een voorbeeld</option><option value="gifts">Pakjesspel</option><option value="numbers">Nummers 1–8</option><option value="yesno">Ja / Nee</option></select></div>
       <div class="count-row"><div><label for="count">Aantal vakken</label><p>2 tot 32 gelijke vakken</p></div><div class="stepper"><button id="minus" aria-label="Vak verwijderen">−</button><input id="count" type="number" min="2" max="32" inputmode="numeric" aria-label="Aantal vakken"><button id="plus" aria-label="Vak toevoegen">+</button></div></div>
-      <div class="editor-list-heading"><span>Tekst en kleur per vak</span><button class="text-button" id="randomize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 8-12 12-12h3m-4-4 4 4-4 4"/></svg> Willekeurige kleuren</button></div>
+      <div class="editor-list-heading"><span>Tekst, kleur en foto per vak</span><button class="text-button" id="randomize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 8-12 12-12h3m-4-4 4 4-4 4"/></svg> Willekeurige kleuren</button></div>
       <div id="editorList"></div>
       <button class="add-button" id="addRow">+ Vak toevoegen</button>
     </div>
@@ -37,10 +37,45 @@
       <div class="settings-actions"><button id="cancel" class="secondary-button">Annuleren</button><button id="save" class="primary-button">Opslaan</button></div>
     </div>
   </section>
-  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.3</span></footer>
+  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.4</span></footer>
 </main>
+<dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle">
+  <div class="photo-dialog-header">
+    <div><h2 id="photoTitle">Foto aanpassen</h2><p>Versleep de foto en zoom in of uit.</p></div>
+    <button class="close-button" id="photoClose" aria-label="Sluiten">×</button>
+  </div>
+  <div class="photo-dialog-body">
+    <div class="crop-preview">
+      <canvas id="cropCanvas" width="640" height="360" tabindex="0" aria-label="Voorbeeld van het taartstuk. Sleep de foto of gebruik de pijltjestoetsen."></canvas>
+      <span class="crop-empty" id="cropEmpty">Kies een foto</span>
+      <span class="crop-busy" id="cropBusy" hidden>Foto laden…</span>
+    </div>
+    <div class="crop-tools">
+      <label for="cropZoom">Zoom <output id="cropZoomValue">100%</output></label>
+      <div class="crop-zoom-row">
+        <button class="crop-step" id="zoomOut" aria-label="Uitzoomen">−</button>
+        <input id="cropZoom" type="range" min="1" max="4" step="0.02" value="1">
+        <button class="crop-step" id="zoomIn" aria-label="Inzoomen">+</button>
+      </div>
+      <label class="photo-text-toggle"><input type="checkbox" id="photoText" checked> Tekst op het taartstuk tonen</label>
+    </div>
+    <p id="photoError" class="settings-error" role="alert" hidden></p>
+    <div class="photo-actions">
+      <button class="secondary-button" id="choosePhoto">Foto kiezen</button>
+      <button class="secondary-button" id="resetCrop" disabled>Crop herstellen</button>
+      <button class="photo-remove" id="removePhoto" disabled>Foto verwijderen</button>
+    </div>
+    <input type="file" id="photoFile" accept="image/*" hidden>
+  </div>
+  <div class="photo-dialog-footer">
+    <button class="secondary-button" id="cancelCrop">Annuleren</button>
+    <button class="primary-button" id="applyCrop">Toepassen</button>
+  </div>
+</dialog>
 <script src="./wheel-core.js"></script>
-<script src="./wheel-config.js?v=0.1.3"></script>
-<script src="./settings.js?v=0.1.3"></script>
+<script src="./wheel-photo-core.js?v=0.1.4"></script>
+<script src="./wheel-photos.js?v=0.1.4"></script>
+<script src="./wheel-config.js?v=0.1.4"></script>
+<script src="./settings.js?v=0.1.4"></script>
 </body>
 </html>

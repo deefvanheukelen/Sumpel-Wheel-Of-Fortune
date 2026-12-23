@@ -7,7 +7,12 @@ const STORE='sumpel-wheel-settings-v1';
 const makeItems=(labels)=>labels.map((label,i)=>({label,color:PALETTE[i%PALETTE.length]}));
 function cleanItems(value){
   if(!Array.isArray(value)||value.length<2||value.length>32)return makeItems(GIFTS);
-  return value.map((v,i)=>({label:String(v?.label??'').trim().slice(0,80)||'Vak '+(i+1),color:/^#[0-9a-f]{6}$/i.test(v?.color??'')?v.color:PALETTE[i%PALETTE.length]}));
+  return value.map((v,i)=>{
+    const item={label:String(v?.label??'').trim().slice(0,80)||'Vak '+(i+1),color:/^#[0-9a-f]{6}$/i.test(v?.color??'')?v.color:PALETTE[i%PALETTE.length]};
+    const photo=root.WheelPhotoCore?.cleanPhoto(v?.photo);
+    if(photo)item.photo=photo;
+    return item;
+  });
 }
 function load(){
   let config={items:makeItems(GIFTS),sound:true};

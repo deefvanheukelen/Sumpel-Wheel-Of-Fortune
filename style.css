@@ -91,3 +91,40 @@ body.wheel-playing{overflow:hidden}
   .stage.play-mode .play-spin{width:46px;height:46px;padding:0}
 }
 @media(max-width:365px){.fullscreen-button{display:flex}}
+
+/* Per-segment photos and exact wedge crop editor. */
+.photo-row-button{min-width:42px;height:43px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d0dbe8;border-radius:9px;background:#f5f8fc;color:#245a9c;font-size:13px;font-weight:650;padding:0 10px;white-space:nowrap}
+.photo-row-button:hover{background:#e8f1fc}
+.photo-row-button.has-photo{background:#e4effd;border-color:#95b9e8;color:#1759a7}
+.photo-row-button svg{width:20px;height:20px;flex-shrink:0}
+.photo-row-button .photo-thumb{width:29px;height:29px;border-radius:5px;object-fit:cover}
+.photo-dialog{width:min(94vw,620px);max-width:100%;max-height:min(94dvh,820px);margin:auto;overflow:auto;background:#fff;border-radius:20px}
+.photo-dialog-header{position:sticky;top:0;z-index:2;background:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.photo-dialog-header h2{margin:0 0 4px;font-size:24px;letter-spacing:-.4px}
+.photo-dialog-header p{margin:0;color:var(--muted);font-size:14px;line-height:1.35}
+.photo-dialog-body{padding:16px 22px 20px}
+.crop-preview{position:relative;background:#172741;border-radius:14px;overflow:hidden;isolation:isolate}
+#cropCanvas{display:block;width:100%;height:clamp(190px,42dvh,340px);touch-action:none;cursor:grab;outline-offset:-3px}
+#cropCanvas:active{cursor:grabbing}
+.crop-empty,.crop-busy{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#f1f5ff;font-size:16px;font-weight:650;text-align:center;padding:12px;background:#12203866}
+.crop-tools{padding-top:16px}
+.crop-tools>label:first-child{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:650}
+#cropZoomValue{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.crop-zoom-row{display:flex;align-items:center;gap:12px;margin:9px 0 14px}
+.crop-step{width:43px;height:43px;flex-shrink:0;border:1px solid #d0dbe8;border-radius:9px;background:#f0f5fb;color:var(--blue-dark);font-weight:750;font-size:24px}
+#cropZoom{width:100%;flex:1;min-width:0;accent-color:var(--blue);height:36px}
+.photo-text-toggle{display:flex;gap:9px;align-items:center;font-size:15px;cursor:pointer}
+.photo-text-toggle input{width:20px;height:20px;accent-color:var(--blue)}
+.photo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.photo-actions .secondary-button{flex:1;min-height:44px;font-size:14px;padding:9px 13px}
+.photo-remove{width:100%;min-height:42px;border:1px solid #eed7d9;border-radius:9px;background:#fff;color:#aa2938;font-weight:650;font-size:14px}
+.photo-remove:hover:not(:disabled){background:#fff0f1}
+.photo-dialog-footer{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 22px max(14px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);z-index:2}
+@media(max-width:600px){
+  .photo-row-button{padding:0 4px;width:42px;height:43px}
+  .photo-row-button span{display:none}
+  .settings-page .editor-row{gap:6px}
+  .photo-dialog-header{padding:15px 15px 12px}.photo-dialog-header h2{font-size:21px}
+  .photo-dialog-body{padding:13px 15px 16px}.photo-dialog-footer{padding:12px 15px max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-height:500px) and (orientation:landscape){#cropCanvas{height:170px}.photo-dialog-header{padding:10px 16px}.photo-dialog-header p{display:none}.photo-dialog-footer{padding:8px 16px}.photo-dialog-body{padding:12px 16px}}

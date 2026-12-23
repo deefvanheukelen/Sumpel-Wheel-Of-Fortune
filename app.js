@@ -7,11 +7,7 @@ let rotation=-(TAU/config.items.length)/2, spinning=false, gesture=null, raf=0, 
 let canvas=$('wheel'),ctx=canvas.getContext('2d'),wheelWrap=$('wheelWrap'),stage=document.querySelector('.stage');
 const playResult=$('playResult');
 let playMode=false,nativePlay=false,enteringNative=false;
-function contrast(hex){
-  const c=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
-  const l=.2126*c[0]+.7152*c[1]+.0722*c[2];
-  return l>.31?'#17233b':'#ffffff';
-}
+const {contrast,drawPhoto,drawLabel}=WheelPhotoCore;
 const C=400,R=380,OUT=357,INNER=79;
 function sizeCanvas(){
   const rect=canvas.getBoundingClientRect(),pixels=Math.max(1,Math.round(rect.width*Math.min(3,window.devicePixelRatio||1)));
@@ -28,20 +24,53 @@ function sizePlayWheel(){
 function refreshPlayGeometry(){sizePlayWheel();sizeCanvas()}
 function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=fill;ctx.fill()}
 function gradientRadial(r,stops){const g=ctx.createRadialGradient(0,0,r*.18,0,0,r);for(const [p,c] of stops)g.addColorStop(p,c);return g}
-function wrapText(text,maxWidth,maxLines){
-  const words=text.split(/\s+/).filter(Boolean),lines=[];let line='';
-  for(const word of words){
-    const test=line?line+' '+word:word;
-    if(ctx.measureText(test).width<=maxWidth){line=test;continue;}
-    if(line){lines.push(line);line=''}
-    if(ctx.measureText(word).width<=maxWidth)line=word;
-    else{
-      let part='';for(const char of word){if(ctx.measureText(part+char).width>maxWidth&&part){lines.push(part);part=char}else part+=char}line=part;
-    }
+const photoImages=new Map();
+let photoLoadGeneration=0,rotatingLayer=null,layerDirty=true;
+function invalidateLayer(){layerDirty=true}
+async function loadWheelPhotos(){
+  const generation=++photoLoadGeneration;
+  photoImages.clear();invalidateLayer();drawWheel();
+  const ids=[...new Set(config.items.map(item=>item.photo?.id).filter(Boolean))];
+  for(const id of ids){
+    try{
+      const blob=await WheelPhotos.get(id);
+      if(!blob)continue;
+      const image=await WheelPhotos.decode(blob);
+      if(generation!==photoLoadGeneration)return;
+      photoImages.set(id,image);
+    }catch{}
   }
-  if(line)lines.push(line);
-  if(lines.length>maxLines){lines.length=maxLines;let t=lines[maxLines-1];while(t&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);lines[maxLines-1]=t+'…'}
-  return lines;
+  if(generation===photoLoadGeneration){invalidateLayer();drawWheel()}
+}
+function drawSegments(target){
+  const n=config.items.length,slice=TAU/n;
+  for(let i=0;i<n;i++){
+    const start=-Math.PI/2+i*slice,end=start+slice,mid=(start+end)/2,item=config.items[i];
+    const path=()=>{target.beginPath();target.moveTo(0,0);target.arc(0,0,OUT,start,end);target.closePath()};
+    path();target.fillStyle=item.color;target.fill();
+    const gloss=target.createRadialGradient(0,0,INNER,0,0,OUT);gloss.addColorStop(0,'#00000022');gloss.addColorStop(.5,'#ffffff0d');gloss.addColorStop(1,'#00000016');target.fillStyle=gloss;target.fill();
+    const image=item.photo&&photoImages.get(item.photo.id);
+    if(image){target.save();target.rotate(mid);drawPhoto(target,image,n,item.photo);target.restore();path()}
+    target.strokeStyle='#ffffff75';target.lineWidth=n>16?1.5:2.5;target.stroke();
+    target.save();target.rotate(mid);drawLabel(target,item,n,!!image);target.restore();
+  }
+  const studs=Math.max(24,Math.min(48,n*4));
+  for(let i=0;i<studs;i++){
+    const a=i*TAU/studs,r=368,x=Math.cos(a)*r,y=Math.sin(a)*r;
+    for(const [color,radius] of [['#a87524',5.1],['#fff0bd',3.8]]){target.beginPath();target.arc(x,y,radius,0,TAU);target.fillStyle=color;target.fill()}
+  }
+}
+function drawRotatingLayer(){
+  const wanted=Math.max(1,Math.min(2048,canvas.width));
+  if(!rotatingLayer)rotatingLayer=document.createElement('canvas');
+  if(rotatingLayer.width!==wanted||rotatingLayer.height!==wanted){rotatingLayer.width=wanted;rotatingLayer.height=wanted;layerDirty=true}
+  const target=rotatingLayer.getContext('2d');
+  if(!target){drawSegments(ctx);return}
+  if(layerDirty){
+    target.setTransform(wanted/800,0,0,wanted/800,0,0);target.clearRect(0,0,800,800);
+    target.save();target.translate(C,C);drawSegments(target);target.restore();layerDirty=false;
+  }
+  ctx.drawImage(rotatingLayer,-C,-C,800,800);
 }
 function drawWheel(){
   if(!ctx)return;
@@ -50,25 +79,7 @@ function drawWheel(){
   const rim=gradientRadial(R,[[0,'#e7b548'],[.91,'#b67a23'],[.94,'#f8d57b'],[.98,'#ffecb4'],[1,'#b77a27']]);
   circle(0,0,R,rim);circle(0,0,OUT+3,'#e6b24e');
   ctx.save();ctx.rotate(mod(rotation,TAU));
-  const n=config.items.length,slice=TAU/n;
-  for(let i=0;i<n;i++){
-    const start=-Math.PI/2+i*slice,end=start+slice,mid=(start+end)/2,item=config.items[i];
-    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,OUT,start,end);ctx.closePath();ctx.fillStyle=item.color;ctx.fill();
-    const gloss=ctx.createRadialGradient(0,0,INNER,0,0,OUT);gloss.addColorStop(0,'#00000022');gloss.addColorStop(.5,'#ffffff0d');gloss.addColorStop(1,'#00000016');ctx.fillStyle=gloss;ctx.fill();
-    ctx.strokeStyle='#ffffff75';ctx.lineWidth=n>16?1.5:2.5;ctx.stroke();
-    ctx.save();ctx.rotate(mid);const rr=(OUT+INNER)/2+7;
-    ctx.translate(rr,0);
-    // Labels are fixed to their segments and rotate with the wheel.
-    const font=Math.min(34,Math.max(14,230/n+11));
-    const maxW=OUT-INNER-52,maxH=Math.max(15,2*rr*Math.sin(slice/2)-14),maxLines=Math.max(1,Math.min(3,Math.floor(maxH/(font*1.12))));
-    ctx.font='700 '+font+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=contrast(item.color);
-    let lines=wrapText(item.label,maxW,maxLines);
-    if(lines.length===1&&ctx.measureText(lines[0]).width>maxW){lines=wrapText(item.label,maxW,1)}
-    lines.forEach((s,j)=>ctx.fillText(s,0,(j-(lines.length-1)/2)*font*1.12,maxW));ctx.restore();
-  }
-  // Rim studs rotate with the wheel.
-  const studs=Math.max(24,Math.min(48,n*4));
-  for(let i=0;i<studs;i++){const a=i*TAU/studs;const r=368,x=Math.cos(a)*r,y=Math.sin(a)*r;circle(x,y,5.1,'#a87524');circle(x,y,3.8,'#fff0bd')}
+  drawRotatingLayer();
   ctx.restore();
   circle(0,0,INNER+5,'#76501e');circle(0,0,INNER+2,gradientRadial(INNER+2,[[0,'#ffdea0'],[.81,'#e7ad45'],[.96,'#fff3bd'],[1,'#b97d25']]));
   circle(0,0,INNER-8,gradientRadial(INNER-8,[[0,'#326fc4'],[.7,'#245aab'],[1,'#183b78']]));
@@ -236,7 +247,7 @@ $('edit').addEventListener('click',openEditor);
 window.addEventListener('pageshow',event=>{
   if(!event.persisted)return;
   config=WheelConfig.load();
-  rotation=-TAU/config.items.length/2;resetResult();updateSound();drawWheel();
+  rotation=-TAU/config.items.length/2;resetResult();updateSound();invalidateLayer();loadWheelPhotos();
 });
 let confettiFrame=0;
 function celebrate(color){
@@ -249,7 +260,7 @@ function celebrate(color){
     if(age<2.3)confettiFrame=requestAnimationFrame(loop);else c.clearRect(0,0,r.width,r.height);
   }confettiFrame=requestAnimationFrame(loop);
 }
-updateSound();renderOptions();sizeCanvas();
+updateSound();renderOptions();sizeCanvas();loadWheelPhotos();
 if('ResizeObserver'in window){
   new ResizeObserver(sizeCanvas).observe(wheelWrap);
   new ResizeObserver(()=>{if(playMode)refreshPlayGeometry()}).observe(stage);
