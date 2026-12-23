@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.1.4">
+  <link rel="stylesheet" href="./style.css?v=0.1.5">
   <title>Rad aanpassen · Sumpel Wheel of Fortune</title>
 </head>
 <body class="settings-page">
@@ -28,6 +28,7 @@
     <div class="settings-body">
       <div class="preset-row"><label for="preset">Voorbeelden</label><select id="preset"><option value="">Kies een voorbeeld</option><option value="gifts">Pakjesspel</option><option value="numbers">Nummers 1–8</option><option value="yesno">Ja / Nee</option></select></div>
       <div class="count-row"><div><label for="count">Aantal vakken</label><p>2 tot 32 gelijke vakken</p></div><div class="stepper"><button id="minus" aria-label="Vak verwijderen">−</button><input id="count" type="number" min="2" max="32" inputmode="numeric" aria-label="Aantal vakken"><button id="plus" aria-label="Vak toevoegen">+</button></div></div>
+      <label class="elimination-setting" for="eliminate"><div><strong>Afvalmodus</strong><span>Na elke draai valt het gekozen vak weg, tot er nog 2 overblijven.</span></div><input id="eliminate" type="checkbox" role="switch"></label>
       <div class="editor-list-heading"><span>Tekst, kleur en foto per vak</span><button class="text-button" id="randomize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 8-12 12-12h3m-4-4 4 4-4 4"/></svg> Willekeurige kleuren</button></div>
       <div id="editorList"></div>
       <button class="add-button" id="addRow">+ Vak toevoegen</button>
@@ -37,7 +38,7 @@
       <div class="settings-actions"><button id="cancel" class="secondary-button">Annuleren</button><button id="save" class="primary-button">Opslaan</button></div>
     </div>
   </section>
-  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.4</span></footer>
+  <footer><span>DeefLab · Sumpel</span><span>Versie 0.1.5</span></footer>
 </main>
 <dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle">
   <div class="photo-dialog-header">
@@ -73,9 +74,9 @@
   </div>
 </dialog>
 <script src="./wheel-core.js"></script>
-<script src="./wheel-photo-core.js?v=0.1.4"></script>
-<script src="./wheel-photos.js?v=0.1.4"></script>
-<script src="./wheel-config.js?v=0.1.4"></script>
-<script src="./settings.js?v=0.1.4"></script>
+<script src="./wheel-photo-core.js?v=0.1.5"></script>
+<script src="./wheel-photos.js?v=0.1.5"></script>
+<script src="./wheel-config.js?v=0.1.5"></script>
+<script src="./settings.js?v=0.1.5"></script>
 </body>
 </html>

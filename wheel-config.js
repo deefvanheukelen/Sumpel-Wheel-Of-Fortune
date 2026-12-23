@@ -14,11 +14,32 @@ function cleanItems(value){
     return item;
   });
 }
+function cleanRemaining(value,count){
+  if(!Array.isArray(value)||value.length<2||value.length>=count)return null;
+  if(value.some((i,pos)=>!Number.isInteger(i)||i<0||i>=count||(pos>0&&i<=value[pos-1])))return null;
+  return [...value];
+}
+// Keep the original wheel intact; a round only stores the indices still in play.
+function activeIndices(config){
+  return (config.eliminate===true&&cleanRemaining(config.remaining,config.items.length))||config.items.map((_,i)=>i);
+}
+function removeWinner(config,position){
+  const indices=activeIndices(config);
+  if(!config.eliminate||indices.length<=2||!Number.isInteger(position)||position<0||position>=indices.length)return false;
+  config.remaining=indices.filter((_,i)=>i!==position);
+  return true;
+}
 function load(){
-  let config={items:makeItems(GIFTS),sound:true};
-  try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved)config={items:cleanItems(saved.items),sound:saved.sound!==false}}catch{}
+  let config={items:makeItems(GIFTS),sound:true,eliminate:false,remaining:null};
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORE));
+    if(saved){
+      config={items:cleanItems(saved.items),sound:saved.sound!==false,eliminate:saved.eliminate===true,remaining:null};
+      if(config.eliminate)config.remaining=cleanRemaining(saved.remaining,config.items.length);
+    }
+  }catch{}
   return config;
 }
 function save(config){try{localStorage.setItem(STORE,JSON.stringify(config));return true}catch{return false}}
-root.WheelConfig={PALETTE,GIFTS,makeItems,cleanItems,load,save};
+root.WheelConfig={PALETTE,GIFTS,makeItems,cleanItems,activeIndices,removeWinner,load,save};
 })(globalThis);

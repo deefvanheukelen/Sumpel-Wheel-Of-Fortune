@@ -1,6 +1,6 @@
 # Sumpel Wheel of Fortune
 
-Versie 0.1.4 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
+Versie 0.1.5 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en JavaScript.
 
 ## GitHub Pages
 1. Maak een nieuwe repository (bijvoorbeeld `Sumpel-Wheel-Of-Fortune`).
@@ -11,6 +11,7 @@ Versie 0.1.4 — aanpasbaar rad van fortuin, gemaakt met gewone HTML, CSS en Jav
 ## Gebruik
 - Veeg op het rad, links of rechts, of sleep met de muis. Sneller vegen geeft meer draaisnelheid; het rad loopt vanzelf uit. Je kunt ook op Draai het rad drukken.
 - Klik Instellingen of Aanpassen om op een aparte pagina 2–32 vakken in te stellen. Gebruik de kleurkiezer naast elk vak of Willekeurige kleuren voor het hele rad. Met de fotoknop kies je een foto per vak en verplaats of zoom je die in het exacte taartstuk. Foto’s worden lokaal in IndexedDB bewaard, zonder upload naar een server.
+- Zet Afvalmodus aan om na elke draai het gekozen vak uit de ronde te halen, tot er twee overblijven. Met Opnieuw beginnen zet je alle oorspronkelijke vakken (inclusief foto’s) terug. De ronde blijft bewaard na herladen; aanpassing van de indeling begint een nieuwe ronde.
 - De indeling en geluidsinstelling blijven lokaal in de browser bewaard. Er is geen account, backend, tracking of externe bibliotheek.
 - Het ratelgeluid wordt in de browser gemaakt; geluid kan pas na een gebruikersinteractie spelen.
 - De browser kan de web-app als PWA installeren via het browser-menu. Na het eerste succesvolle online bezoek is de app ook offline bruikbaar, als de browser de serviceworker en caches toestaat.

@@ -2,8 +2,10 @@
 const $=id=>document.getElementById(id);
 const {TAU,mod,clamp,winnerIndex,boundaryCount,angularDelta,decayStep}=WheelCore;
 let config=WheelConfig.load();
+let activeItems=WheelConfig.activeIndices(config).map(i=>config.items[i]);
+function syncActiveItems(){activeItems=WheelConfig.activeIndices(config).map(i=>config.items[i]);invalidateLayer()}
 function persist(){return WheelConfig.save(config)}
-let rotation=-(TAU/config.items.length)/2, spinning=false, gesture=null, raf=0, selected=-1;
+let rotation=-(TAU/activeItems.length)/2, spinning=false, gesture=null, raf=0, selected=-1;
 let canvas=$('wheel'),ctx=canvas.getContext('2d'),wheelWrap=$('wheelWrap'),stage=document.querySelector('.stage');
 const playResult=$('playResult');
 let playMode=false,nativePlay=false,enteringNative=false;
@@ -43,9 +45,9 @@ async function loadWheelPhotos(){
   if(generation===photoLoadGeneration){invalidateLayer();drawWheel()}
 }
 function drawSegments(target){
-  const n=config.items.length,slice=TAU/n;
+  const n=activeItems.length,slice=TAU/n;
   for(let i=0;i<n;i++){
-    const start=-Math.PI/2+i*slice,end=start+slice,mid=(start+end)/2,item=config.items[i];
+    const start=-Math.PI/2+i*slice,end=start+slice,mid=(start+end)/2,item=activeItems[i];
     const path=()=>{target.beginPath();target.moveTo(0,0);target.arc(0,0,OUT,start,end);target.closePath()};
     path();target.fillStyle=item.color;target.fill();
     const gloss=target.createRadialGradient(0,0,INNER,0,0,OUT);gloss.addColorStop(0,'#00000022');gloss.addColorStop(.5,'#ffffff0d');gloss.addColorStop(1,'#00000016');target.fillStyle=gloss;target.fill();
@@ -104,27 +106,49 @@ function clickSound(){
   }catch{}
 }
 function tick(old,newR,now){
-  if(boundaryCount(old,newR,config.items.length)===0||now-lastTick<32)return;
+  if(boundaryCount(old,newR,activeItems.length)===0||now-lastTick<32)return;
   lastTick=now;clickSound();$('pointer').classList.add('tick');clearTimeout(tickTimer);tickTimer=setTimeout(()=>$('pointer').classList.remove('tick'),80);
 }
 function advance(delta,now){const old=rotation;rotation+=delta;tick(old,rotation,now);drawWheel()}
 function setState(state){
   const busy=state==='Draait…'||state==='Loslaten om te draaien';
-  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('playSpin').setAttribute('aria-label',busy?'Het rad draait':'Draai het rad');$('settings').disabled=busy;$('edit').disabled=busy;
+  stage.classList.toggle('spinning',busy);$('stageState').textContent=state;$('playState').textContent=state;$('spin').disabled=busy;$('playSpin').disabled=busy;$('playSpin').setAttribute('aria-label',busy?'Het rad draait':'Draai het rad');$('settings').disabled=busy;$('edit').disabled=busy;$('restartRound').disabled=busy;$('playRestart').disabled=busy;
   for(const id of ['spin','playSpin'])$(id).querySelector('span').textContent=state==='Draait…'?'Het rad draait…':'Draai het rad';
 }
 function renderOptions(){
-  $('segmentCount').textContent=config.items.length+' vakken';$('optionsSubtitle').textContent=config.items.length+' gelijke vakken';
+  const reduced=config.eliminate&&activeItems.length<config.items.length;
+  $('segmentCount').textContent=activeItems.length+' vakken';
+  $('optionsSubtitle').textContent=config.eliminate?activeItems.length+' van '+config.items.length+' over':activeItems.length+' gelijke vakken';
+  $('restartRound').hidden=$('playRestart').hidden=!reduced;
   const list=$('optionList');list.replaceChildren();
-  config.items.forEach((item,i)=>{const row=document.createElement('div');row.className='option'+(selected===i?' active':'');const dot=document.createElement('span');dot.className='swatch';dot.style.backgroundColor=item.color;const label=document.createElement('span');label.className='option-label';label.textContent=item.label;const check=document.createElement('span');check.className='check';check.textContent='✓';check.setAttribute('aria-hidden','true');row.append(dot,label,check);list.append(row)});
+  activeItems.forEach((item,i)=>{const row=document.createElement('div');row.className='option'+(selected===i?' active':'');const dot=document.createElement('span');dot.className='swatch';dot.style.backgroundColor=item.color;const label=document.createElement('span');label.className='option-label';label.textContent=item.label;const check=document.createElement('span');check.className='check';check.textContent='✓';check.setAttribute('aria-hidden','true');row.append(dot,label,check);list.append(row)});
 }
 function resetResult(){
   selected=-1;const card=$('resultCard');card.classList.remove('winner');$('resultLabel').textContent='Uitkomst';$('resultText').textContent='Wat wordt het?';$('resultHint').textContent='Draai het rad en ontdek het!';renderOptions();
 }
 function showWinner(){
-  selected=winnerIndex(rotation,config.items.length);const item=config.items[selected],card=$('resultCard');card.classList.add('winner');card.style.setProperty('--win-color',item.color);card.style.setProperty('--win-ink',contrast(item.color));$('resultLabel').textContent='Het resultaat';$('resultText').textContent=item.label;$('resultHint').textContent='Het rad heeft gekozen!';renderOptions();const active=$('optionList').querySelector('.active');if(active){const list=$('optionList');const r=active.offsetTop-list.offsetTop;if(r<list.scrollTop||r+active.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=clamp(r-list.clientHeight/2,0,list.scrollHeight-list.clientHeight)}
-  celebrate(item.color);showPlayResult(item);
+  selected=winnerIndex(rotation,activeItems.length);
+  const item=activeItems[selected],card=$('resultCard');
+  card.classList.add('winner');card.style.setProperty('--win-color',item.color);card.style.setProperty('--win-ink',contrast(item.color));
+  $('resultLabel').textContent='Het resultaat';$('resultText').textContent=item.label;
+  let hint='Het rad heeft gekozen!';
+  if(WheelConfig.removeWinner(config,selected)){
+    selected=-1;syncActiveItems();rotation=-TAU/activeItems.length/2;persist();drawWheel();
+    hint=activeItems.length===2?'Dit vak valt weg. De laatste 2 blijven op het rad.':'Dit vak valt weg. Nog '+activeItems.length+' vakken over.';
+  }else if(config.eliminate){
+    hint='De laatste 2 vakken blijven op het rad.';
+  }
+  $('resultHint').textContent=hint;renderOptions();
+  const active=$('optionList').querySelector('.active');if(active){const list=$('optionList');const r=active.offsetTop-list.offsetTop;if(r<list.scrollTop||r+active.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=clamp(r-list.clientHeight/2,0,list.scrollHeight-list.clientHeight)}
+  celebrate(item.color);showPlayResult(item,config.eliminate?hint:'');
 }
+function restartRound(){
+  if(spinning||gesture||!config.eliminate||activeItems.length===config.items.length)return;
+  config.remaining=null;syncActiveItems();rotation=-TAU/activeItems.length/2;persist();resetResult();drawWheel();
+  setState('Klaar om te draaien');
+}
+$('restartRound').addEventListener('click',restartRound);
+$('playRestart').addEventListener('click',restartRound);
 function startSpin(velocity){
   if(spinning)return;
   unlockAudio();resetResult();spinning=true;setState('Draait…');$('resultText').textContent='Even wachten…';$('resultHint').textContent='Het rad draait uit.';let speed=clamp(Math.abs(velocity),.9,24)*Math.sign(velocity||1),prev=performance.now();
@@ -231,9 +255,10 @@ $('exitPlay').addEventListener('click',exitPlay);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&playMode&&!fullscreenElement()&&!playResult.open){e.preventDefault();exitPlay()}});
 $('dismissPlayResult').addEventListener('click',()=>playResult.close());
 playResult.addEventListener('click',e=>{if(e.target===playResult){const r=playResult.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playResult.close()}});
-function showPlayResult(item){
+function showPlayResult(item,hint){
   if(!playMode)return;
   $('playResultText').textContent=item.label;
+  $('playResultHint').textContent=hint||'';$('playResultHint').hidden=!hint;
   playResult.style.setProperty('--win-color',item.color);
   playResult.style.setProperty('--win-ink',contrast(item.color));
   if(!playResult.open)playResult.showModal();
@@ -246,8 +271,8 @@ $('settings').addEventListener('click',openEditor);
 $('edit').addEventListener('click',openEditor);
 window.addEventListener('pageshow',event=>{
   if(!event.persisted)return;
-  config=WheelConfig.load();
-  rotation=-TAU/config.items.length/2;resetResult();updateSound();invalidateLayer();loadWheelPhotos();
+  config=WheelConfig.load();syncActiveItems();
+  rotation=-TAU/activeItems.length/2;resetResult();updateSound();invalidateLayer();loadWheelPhotos();
 });
 let confettiFrame=0;
 function celebrate(color){
